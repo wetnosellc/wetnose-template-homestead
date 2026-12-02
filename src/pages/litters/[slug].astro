@@ -56,7 +56,7 @@ const currentLitterSlug = Astro.params.slug;
 const ogImage = galleryPhotos[0]?.url ?? null;
 const sireName = litter.sire?.callName ?? litter.sire?.registeredName ?? null;
 const damName = litter.dam?.callName ?? litter.dam?.registeredName ?? null;
-const parentStr = sireName && damName ? `${sireName} × ${damName}` : sireName ?? damName ?? null;
+const parentStr = damName ? `${sireName ?? 'Sire TBD'} × ${damName}` : sireName;
 const litterDisplayName = litter.litterName ?? (parentStr ?? 'Litter');
 const metaTitle = parentStr
   ? `${litterDisplayName} litter — ${parentStr} — Moro Shepherds`
@@ -116,7 +116,7 @@ const breadcrumbJsonLd = {
                 <a href={`/dogs/${sireSlug}`} class="hover:text-primary transition-colors">
                   {litter.sire?.callName ?? litter.sire?.registeredName ?? '?'}
                 </a>
-              ) : (litter.sire?.callName ?? litter.sire?.registeredName ?? '?')}
+              ) : (litter.sire?.callName ?? litter.sire?.registeredName ?? 'Sire TBD')}
               {' × '}
               {damSlug ? (
                 <a href={`/dogs/${damSlug}`} class="hover:text-primary transition-colors">
