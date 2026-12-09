@@ -11,6 +11,7 @@ import {
   type PedigreeNode,
   type ApplicationSubmission,
   type Testimonial,
+  type ContractSample,
 } from '@wetnosellc/template-kit';
 
 export {
@@ -21,7 +22,7 @@ export {
   ApplicationForm,
   ApiError,
 };
-export type { PedigreeNode, ApplicationSubmission, Testimonial };
+export type { PedigreeNode, ApplicationSubmission, Testimonial, ContractSample };
 
 let cached: KennelApiClient | null = null;
 
@@ -59,6 +60,22 @@ const pedigreePromises = new Map<string, Promise<PedigreeNode | null>>();
 let allSitePagesPromise: Promise<Map<string, SitePage> | null> | null = null;
 let applicationFormPromise: Promise<ApplicationForm | null> | null = null;
 let testimonialsPromise: Promise<Testimonial[]> | null = null;
+let contractSamplesPromise: Promise<ContractSample[]> | null = null;
+
+export async function safeGetContractSamples(): Promise<ContractSample[]> {
+  const client = getClient();
+  if (!client) return [];
+  if (contractSamplesPromise) return contractSamplesPromise;
+  contractSamplesPromise = (async () => {
+    try {
+      return await client.getContractSamples();
+    } catch (err) {
+      console.error('[template-kit] getContractSamples failed:', err);
+      return [];
+    }
+  })();
+  return contractSamplesPromise;
+}
 
 export async function safeGetTestimonials(): Promise<Testimonial[]> {
   const client = getClient();

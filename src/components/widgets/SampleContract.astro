@@ -1,0 +1,116 @@
+---
+import { marked } from "marked";
+import type { WidgetInstance } from "@/lib/template-kit";
+import { safeGetContractSamples } from "@/lib/client";
+
+interface Props {
+  widget: WidgetInstance;
+}
+
+const { widget } = Astro.props;
+const {
+  heading,
+  markdown = "",
+  items = [],
+} = widget.props as {
+  heading?: string;
+  markdown?: string;
+  items?: { templateId: string; label: string; description: string }[];
+};
+
+const samples = await safeGetContractSamples();
+const byId = new Map(samples.map((s) => [s.templateId, s]));
+const shown = items.flatMap((item) => {
+  const sample = byId.get(item.templateId);
+  if (!sample) return [];
+  return [{
+    url: sample.url,
+    label: item.label?.trim() || sample.name,
+    description: item.description?.trim() ?? "",
+  }];
+});
+
+const html = shown.length > 0 && markdown ? await marked(markdown) : "";
+const dialogId = `sample-contract-${widget.id}`;
+const titleId = `${dialogId}-title`;
+---
+
+{shown.length > 0 && (
+  <section class="py-16 px-4 md:px-8" data-sample-contract>
+    <div class="max-w-2xl mx-auto">
+      {heading && (
+        <h2 class="font-bold text-foreground tracking-tight text-3xl md:text-4xl text-center mb-8">{heading}</h2>
+      )}
+      {html && <div class="richtext-content" set:html={html} />}
+      <ul class="mt-6 space-y-4">
+        {shown.map((item) => (
+          <li class="border-t border-stone-200/60 pt-4 text-base leading-relaxed text-foreground/80">
+            <a
+              href={item.url}
+              target="_blank"
+              rel="noopener"
+              class="font-serif font-bold text-lg text-primary hover:underline"
+              data-sample-contract-link
+            >{item.label}</a>{item.description && <> – {item.description}</>}
+          </li>
+        ))}
+      </ul>
+    </div>
+
+    <dialog
+      id={dialogId}
+      aria-labelledby={titleId}
+      class="sample-contract-dialog m-auto w-[min(64rem,95vw)] max-w-none rounded-lg bg-background p-0 shadow-xl backdrop:bg-black/60"
+    >
+      <div class="flex items-center justify-between gap-4 px-5 py-3 border-b border-stone-200/60">
+        <h2 id={titleId} class="font-serif font-bold text-xl text-foreground" data-sample-contract-title></h2>
+        <div class="flex items-center gap-3 flex-shrink-0">
+          <a
+            href="about:blank"
+            target="_blank"
+            rel="noopener"
+            class="text-sm font-semibold text-primary hover:underline"
+            data-sample-contract-open
+          >Open in new tab</a>
+          <button
+            type="button"
+            class="text-sm font-semibold bg-primary text-white px-4 py-2 rounded-lg hover:bg-primary/90 transition-colors"
+            data-sample-contract-close
+          >Close</button>
+        </div>
+      </div>
+      <iframe src="about:blank" title="" class="block w-full h-[80vh] border-0" data-sample-contract-frame></iframe>
+    </dialog>
+  </section>
+)}
+
+<script>
+  document.querySelectorAll<HTMLElement>("[data-sample-contract]").forEach((section) => {
+    const dialog = section.querySelector("dialog");
+    const frame = section.querySelector<HTMLIFrameElement>("[data-sample-contract-frame]");
+    const title = section.querySelector("[data-sample-contract-title]");
+    const open = section.querySelector<HTMLAnchorElement>("[data-sample-contract-open]");
+    if (!dialog || !frame || !title || !open) return;
+
+    section.querySelectorAll<HTMLAnchorElement>("[data-sample-contract-link]").forEach((link) => {
+      link.addEventListener("click", (event) => {
+        if (!window.matchMedia("(min-width: 768px)").matches) return;
+        event.preventDefault();
+        const name = link.textContent ?? "";
+        frame.src = link.href;
+        frame.title = name;
+        title.textContent = name;
+        open.href = link.href;
+        dialog.showModal();
+      });
+    });
+
+    section.querySelector("[data-sample-contract-close]")?.addEventListener("click", () => dialog.close());
+    dialog.addEventListener("click", (event) => {
+      if (event.target === dialog) dialog.close();
+    });
+    dialog.addEventListener("close", () => {
+      frame.src = "about:blank";
+    });
+  });
+</script>
