@@ -35,6 +35,22 @@ const widgetComponents: Record<string, any> = {
   "section-heading": SectionHeading,
   "sample-contract": SampleContract,
 };
+
+const titledTypes = new Set([
+  "dogs-grid",
+  "litters-grid",
+  "faq",
+  "testimonial-carousel",
+  "contact-form",
+  "puppy-application-form",
+  "image-gallery",
+]);
+
+function widgetTitle(widget: WidgetInstance): string | undefined {
+  if (!titledTypes.has(widget.type)) return undefined;
+  const title = (widget.props as { title?: unknown }).title;
+  return typeof title === "string" && title.trim() ? title.trim() : undefined;
+}
 ---
 
 {
@@ -43,6 +59,16 @@ const widgetComponents: Record<string, any> = {
     if (!Component) {
       return <div class="p-4 bg-red-50 border border-red-200 rounded-lg text-red-700">Unknown widget type: {widget.type}</div>;
     }
-    return <Component widget={widget} />;
+    const title = widgetTitle(widget);
+    return (
+      <>
+        {title && (
+          <div class="max-w-7xl mx-auto px-4 md:px-8 pt-12 pb-2 text-center">
+            <h2 class="font-bold text-foreground tracking-tight text-3xl md:text-4xl">{title}</h2>
+          </div>
+        )}
+        <Component widget={widget} />
+      </>
+    );
   })
 }
